@@ -40,6 +40,8 @@ function BrightRestore{ try{ [BR]::Restore() }catch{}; if($script:lap -ne $null)
 function Topmost{ Get-Process msedge | ?{ $_.MainWindowHandle -ne 0 } | %{ $c=(Get-CimInstance Win32_Process -Filter "ProcessId=$($_.Id)").CommandLine; if($c -match '(Screensaver|Glow)\\profile(\d+)'){ $sc=[System.Windows.Forms.Screen]::AllScreens[[int]$matches[2]]; if($sc){ $b=$sc.Bounds; [TB]::SetWindowPos($_.MainWindowHandle,[IntPtr](-1),$b.X,$b.Y,$b.Width,$b.Height,0x40) | Out-Null; [TB]::SetForegroundWindow($_.MainWindowHandle) | Out-Null } } } }
 [TB]::Bars($true); [TB]::Cursor($true)
 function Running{ @(Get-CimInstance Win32_Process -Filter "Name='msedge.exe'"|?{$_.CommandLine -match '(Screensaver|Glow)\\profile'}) }
+# keep the PC and displays awake while Glow is on (cleared again when it turns off)
+Add-Type 'using System; using System.Runtime.InteropServices; public class PW { [DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f); }'
 $script:up=$false; Running|%{ Stop-Process -Id $_.ProcessId -Force }
 while($true){
  $s=$null
@@ -50,7 +52,8 @@ while($true){
    $n=0; foreach($sc in [System.Windows.Forms.Screen]::AllScreens){ $b2=$sc.Bounds
     Start-Process $edge -ArgumentList @('--kiosk',"$base/saver",'--edge-kiosk-type=fullscreen','--no-first-run',"--window-position=$($b2.X),$($b2.Y)","--window-size=$($b2.Width),$($b2.Height)","--user-data-dir=`"$dir\profile$n`""); $n++ }
    Start-Sleep 3; [TB]::Bars($false); [TB]::Cursor($false); Topmost; Start-Sleep 1; Topmost; BrightMax
-  } elseif(-not $s.on -and $script:up){ $script:up=$false; Running|%{ Stop-Process -Id $_.ProcessId -Force }; [TB]::Cursor($true); [TB]::Bars($true); BrightRestore; Start-Sleep -Milliseconds 300; (New-Object -ComObject Shell.Application).UndoMinimizeALL() }
+  } elseif(-not $s.on -and $script:up){ $script:up=$false; [PW]::SetThreadExecutionState([uint32]2147483648) | Out-Null; Running|%{ Stop-Process -Id $_.ProcessId -Force }; [TB]::Cursor($true); [TB]::Bars($true); BrightRestore; Start-Sleep -Milliseconds 300; (New-Object -ComObject Shell.Application).UndoMinimizeALL() }
  }
+ if($script:up){ [PW]::SetThreadExecutionState([uint32]2147483651) | Out-Null }
  Start-Sleep -Milliseconds 1000
 }

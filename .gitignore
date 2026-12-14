@@ -1,0 +1,7 @@
+# per-PC files - never upload
+peers.txt
+profile*/
+saver.html
+update.log
+*.bak
+desktop.ini

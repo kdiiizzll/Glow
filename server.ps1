@@ -12,7 +12,7 @@ while($l.IsListening){
   $type='application/json'; $body=$null
   switch($p){
    '/set'   { $q=$req.QueryString; if($q['on']){ $state.on=($q['on'] -eq '1') }; if($q['mode'] -and ($modes -contains $q['mode'])){ $state.mode=$q['mode'] } }
-   '/saver' { $type='text/html; charset=utf-8'; $body=[IO.File]::ReadAllBytes("$dir\saver.html") }
+   '/saver' { $type='text/html; charset=utf-8'; $f="$dir\index.html"; if(-not (Test-Path $f)){ $f="$dir\saver.html" }; $body=[IO.File]::ReadAllBytes($f) }
    '/peers' { $body=[Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -Compress -InputObject @($peers))) }
    '/'      { $type='text/html; charset=utf-8'; $body=[IO.File]::ReadAllBytes("$dir\panel.html") }
   }

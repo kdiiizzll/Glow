@@ -221,4 +221,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();setAll(fa
 addEventListener('contextmenu',e=>e.preventDefault());
 async function poll(){try{const r=await fetch('/state',{cache:'no-store'});const s=await r.json();if(s.mode!==mode&&modes[s.mode]){mode=s.mode;init();}}catch(e){}setTimeout(poll,700);}
 if(LIVE){fetch('/peers',{cache:'no-store'}).then(r=>r.json()).then(p=>{if(Array.isArray(p))PEERS=p;}).catch(()=>{});poll();}
+// keep the screen on while Glow is showing
+let wl=null;async function keepAwake(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null;});}}catch(e){wl=null;}}
+if(LIVE){keepAwake();setInterval(keepAwake,15000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake();});}
 </script></body></html>
